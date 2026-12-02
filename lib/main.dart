@@ -43,7 +43,75 @@ class Dashboard extends StatelessWidget { const Dashboard({super.key}); @overrid
 class Mini extends StatelessWidget { const Mini({super.key,required this.label,required this.value,required this.color}); final String label,value;final Color color;@override Widget build(BuildContext c)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(label,style:TextStyle(color:color,fontSize:11,fontWeight:FontWeight.bold)),Text(value,style:const TextStyle(color:Colors.white,fontSize:17,fontWeight:FontWeight.bold))]);}
 class Transactions extends StatefulWidget { const Transactions({super.key}); @override State<Transactions> createState()=>_TransactionsState();} class _TransactionsState extends State<Transactions>{String query='';String cat='All';@override Widget build(BuildContext c){final s=c.watch<FinanceStore>();final cats=['All',...{...s.transactions.map((x)=>x.category)}];final list=s.transactions.where((t)=>(cat=='All'||t.category==cat)&&t.title.toLowerCase().contains(query.toLowerCase())).toList();return Scaffold(floatingActionButton:FloatingActionButton.extended(onPressed:()=>showTxn(c,null),icon:const Icon(Icons.add),label:const Text('Add')),body:ListView(padding:const EdgeInsets.all(20),children:[Text('Transactions',style:Theme.of(c).textTheme.headlineMedium),const SizedBox(height:16),TextField(onChanged:(v)=>setState(()=>query=v),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Search your history',border:OutlineInputBorder(borderRadius:BorderRadius.all(Radius.circular(18)))),),const SizedBox(height:12),SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:cats.map((x)=>Padding(padding:const EdgeInsets.only(right:8),child:ChoiceChip(label:Text(x),selected:cat==x,onSelected:(_)=>setState(()=>cat=x)))).toList())),const SizedBox(height:14),if(list.isEmpty) Empty(onDemo:s.demo) else ...list.map((t)=>TxnTile(t:t,onEdit:()=>showTxn(c,t))),const SizedBox(height:80)]));}}
 class Analytics extends StatelessWidget{const Analytics({super.key});@override Widget build(BuildContext c){final s=c.watch<FinanceStore>(); final entries=s.spending.entries.toList();return ListView(padding:const EdgeInsets.all(20),children:[Text('Monthly insights',style:Theme.of(c).textTheme.headlineMedium),const SizedBox(height:8),const Text('Where your money went this month'),const SizedBox(height:26),SizedBox(height:240,child:entries.isEmpty?Empty(onDemo:s.demo):PieChart(PieChartData(sections:entries.asMap().entries.map((e){final colors=[Colors.teal,Colors.orange,Colors.purple,Colors.blue,Colors.pink];return PieChartSectionData(value:e.value.value,title:'${e.value.key}\n${e.value.value.toStringAsFixed(0)}',color:colors[e.key%colors.length],radius:86,titleStyle:const TextStyle(fontSize:11,color:Colors.white,fontWeight:FontWeight.bold));}).toList()))),const SizedBox(height:26),Text('Income vs expenses',style:Theme.of(c).textTheme.titleLarge),const SizedBox(height:14),SizedBox(height:180,child:BarChart(BarChartData(borderData:FlBorderData(show:false),titlesData:const FlTitlesData(show:false),barGroups:[BarChartGroupData(x:0,barRods:[BarChartRodData(toY:s.income,color:Colors.teal,width:42,borderRadius:BorderRadius.circular(8))]),BarChartGroupData(x:1,barRods:[BarChartRodData(toY:s.expenses,color:Colors.orange,width:42,borderRadius:BorderRadius.circular(8))])])))]);}}
-class Budget extends StatelessWidget{const Budget({super.key});@override Widget build(BuildContext c){final s=c.watch<FinanceStore>();final p=s.budget==0?0.0:(s.expenses/s.budget).clamp(0.0,1.0).toDouble();return ListView(padding:const EdgeInsets.all(20),children:[Text('Spending plan',style:Theme.of(c).textTheme.headlineMedium),const SizedBox(height:20),Card(child:Padding(padding:const EdgeInsets.all(24),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('${(p*100).round()}% of monthly budget used',style:Theme.of(c).textTheme.titleLarge),const SizedBox(height:14),LinearProgressIndicator(value:p,minHeight:14,borderRadius:BorderRadius.circular(10),color:p>.8?Colors.orange:Colors.teal),const SizedBox(height:18),Text('RM ${s.expenses.toStringAsFixed(0)} spent of RM ${s.budget.toStringAsFixed(0)}'),if(p>.8)const Padding(padding:EdgeInsets.only(top:10),child:Text('Heads up: you are approaching your limit.',style:TextStyle(color:Colors.orange,fontWeight:FontWeight.bold)))])),const SizedBox(height:20),FilledButton.icon(onPressed:()async{final v=await amountDialog(c,'Set monthly budget',s.budget);if(v!=null)s.setBudget(v);},icon:const Icon(Icons.edit),label:const Text('Adjust budget')),const SizedBox(height:14),OutlinedButton.icon(onPressed:s.demo,icon:const Icon(Icons.auto_awesome),label:const Text('Load portfolio demo data'))]);}}
+class Budget extends StatelessWidget {
+  const Budget({super.key});
+
+  @override
+  Widget build(BuildContext c) {
+    final s = c.watch<FinanceStore>();
+    final p = s.budget == 0
+        ? 0.0
+        : (s.expenses / s.budget).clamp(0.0, 1.0).toDouble();
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        Text('Spending plan', style: Theme.of(c).textTheme.headlineMedium),
+        const SizedBox(height: 20),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${(p * 100).round()}% of monthly budget used',
+                  style: Theme.of(c).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 14),
+                LinearProgressIndicator(
+                  value: p,
+                  minHeight: 14,
+                  borderRadius: BorderRadius.circular(10),
+                  color: p > .8 ? Colors.orange : Colors.teal,
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  'RM ${s.expenses.toStringAsFixed(0)} spent of RM ${s.budget.toStringAsFixed(0)}',
+                ),
+                if (p > .8)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 10),
+                    child: Text(
+                      'Heads up: you are approaching your limit.',
+                      style: TextStyle(
+                        color: Colors.orange,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
+        FilledButton.icon(
+          onPressed: () async {
+            final v = await amountDialog(c, 'Set monthly budget', s.budget);
+            if (v != null) s.setBudget(v);
+          },
+          icon: const Icon(Icons.edit),
+          label: const Text('Adjust budget'),
+        ),
+        const SizedBox(height: 14),
+        OutlinedButton.icon(
+          onPressed: s.demo,
+          icon: const Icon(Icons.auto_awesome),
+          label: const Text('Load portfolio demo data'),
+        ),
+      ],
+    );
+  }
+}
 class TxnTile extends StatelessWidget{const TxnTile({super.key,required this.t,required this.onEdit});final Txn t;final VoidCallback onEdit;@override Widget build(BuildContext c)=>Card(child:ListTile(onTap:onEdit,leading:CircleAvatar(backgroundColor:t.income?Colors.teal.shade100:Colors.orange.shade100,child:Icon(t.income?Icons.south_west:Icons.north_east,color:t.income?Colors.teal:Colors.orange)),title:Text(t.title),subtitle:Text('${t.category} · ${DateFormat.MMMd().format(t.date)}'),trailing:Text('${t.income?'+':'-'}RM ${t.amount.toStringAsFixed(0)}',style:TextStyle(fontWeight:FontWeight.bold,color:t.income?Colors.teal:Colors.orange))));}
 class Empty extends StatelessWidget{const Empty({super.key,required this.onDemo});final Future<void> Function() onDemo;@override Widget build(BuildContext c)=>Padding(padding:const EdgeInsets.all(32),child:Column(children:[const Icon(Icons.account_balance_wallet_outlined,size:48),const SizedBox(height:12),const Text('Nothing here yet'),TextButton(onPressed:onDemo,child:const Text('Load demo data'))]));}
 Future<double?> amountDialog(BuildContext c,String title,double initial) async {final controller=TextEditingController(text:initial.toStringAsFixed(0));return showDialog<double>(context:c,builder:(c)=>AlertDialog(title:Text(title),content:TextField(controller:controller,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Amount')),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(c,double.tryParse(controller.text)),child:const Text('Save'))]));}
